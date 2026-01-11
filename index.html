@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <title>LUMBO PERAU - National Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <meta name="theme-color" content="#c0392b">
+    
+    <style>
+        /* --- CSS VARIABLES & RESET --- */
+        :root {
+            --gold: #FFD700;
+            --dark-gold: #B8860B;
+            --red-jambi: #c0392b;
+            --blue-water: #2980b9;
+            --glass: rgba(255, 255, 255, 0.95);
+        }
+        
+        body, html { 
+            margin: 0; padding: 0; width: 100%; height: 100%; 
+            overflow: hidden; font-family: 'Poppins', sans-serif; 
+            background: #111; user-select: none; 
+            touch-action: none; -webkit-touch-callout: none;
+        }
+
+        /* --- LAYOUT GLOBAL --- */
+        #game-container { position: relative; width: 100vw; height: 100vh; overflow: hidden; opacity: 0; animation: fadeInContent 1s ease-out 4s forwards; }
+        
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity 0.6s ease; z-index: 10;
+        }
+        
+        /* Class active untuk memunculkan layar */
+        .active { display: flex; opacity: 1; z-index: 20; }
+
+        /* Khusus Screen Game agar elemen absolute di dalamnya bekerja */
+        #screen-game.active { display: block; }
+
+        /* --- SCREEN AWAL --- */
+        #screen-awal { 
+            background: url('LUMBO BIDAR/awal.png');
+            background-position: center;
+            background-size: 100% 100%;
+        }
+
+        .game-logo {
+            position: absolute;
+            top: 5%; left: 35%; width: 25vw;
+            filter: drop-shadow(0 10px 20px rgba(0,0,0,0.6));
+            animation: floatLogo 4s ease-in-out infinite;
+            z-index: 25;
+        }
+
+        .menu-buttons { 
+            position: absolute; bottom: 8%; left: 35%;
+            display: flex; gap: 2vw; z-index: 50; 
+        }
+
+        .main-btn { 
+            height: 8vh; cursor: pointer; transition: 0.3s; 
+            filter: drop-shadow(0 5px 10px rgba(0,0,0,0.6)); 
+        }
+        .main-btn:hover { transform: translateY(-10px) scale(1.05); filter: drop-shadow(0 15px 20px rgba(255, 215, 0, 0.4)); }
+
+        @keyframes floatLogo {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(1deg); }
+        }
+
+        /* --- NAVIGASI ATAS --- */
+        .top-nav { position: absolute; top: 20px; right: 20px; z-index: 2000; display: flex; gap: 15px; }
+        .nav-btn { width: 50px; height: 50px; cursor: pointer; transition: 0.3s; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5)); }
+        .nav-btn:hover { transform: scale(1.1); }
+        .highscore-badge { position: absolute; top: 20px; left: 20px; background: rgba(0,0,0,0.6); padding: 10px 20px; border-radius: 50px; color: var(--gold); font-weight: bold; border: 1px solid var(--gold); display: flex; align-items: center; gap: 10px; z-index: 2000; }
+
+        /* --- PILIH KELAS --- */
+        #screen-kelas { background: url('LUMBO BIDAR/bg_game3.png') center/cover; }
+        .title-kelas { width: 35vw; margin-bottom: 2vh; animation: float 3s infinite ease-in-out; }
+        .kelas-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; background: rgba(0,0,0,0.5); padding: 30px; border-radius: 20px; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); }
+        .kelas-btn { width: 12vw; cursor: pointer; transition: 0.3s; }
+        .kelas-btn:hover { transform: scale(1.1); filter: brightness(1.2); }
+
+        /* --- GAMEPLAY AREA --- */
+        #screen-game { 
+            background: url('LUMBO BIDAR/bg_game.png') center/cover; 
+            position: absolute; 
+            top: 0; left: 0; width: 100%; height: 100%;
+        }
+        
+        #timer-container { position: absolute; top: 0; left: 0; width: 100%; height: 10px; background: #ddd; z-index: 100; }
+        #timer-bar { height: 100%; width: 100%; background: #e74c3c; transition: width 1s linear; }
+        
+        /* POSISI SOAL: DI BAWAH */
+        #question-area { 
+            position: absolute; 
+            bottom: 30px; 
+            left: 50%;
+            transform: translateX(-50%);
+            width: 85%; 
+            background: var(--glass); border-radius: 20px; padding: 20px 40px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5); border-bottom: 5px solid var(--dark-gold); 
+            text-align: center; animation: slideUp 0.5s ease-out; z-index: 50; 
+        }
+
+        #q-counter { font-size: 1.2rem; color: #7f8c8d; font-weight: 600; letter-spacing: 2px; }
+        #q-text { font-size: 2rem; color: #2c3e50; font-weight: 800; margin: 10px 0 20px 0; }
+        
+        .game-split { display: flex; justify-content: space-between; gap: 30px; width: 100%; margin-top: 10px; }
+        .player-zone { flex: 1; padding: 15px; border-radius: 15px; position: relative; }
+        .p1-zone { border: 3px solid var(--red-jambi); background: rgba(231, 76, 60, 0.1); }
+        .p2-zone { border: 3px solid var(--blue-water); background: rgba(41, 128, 185, 0.1); }
+        .zone-label { font-size: 1.5rem; font-weight: 900; text-transform: uppercase; margin-bottom: 10px; display:flex; justify-content: space-between; align-items: center;}
+        .streak-indicator { font-size: 0.9rem; background: var(--gold); color: black; padding: 2px 8px; border-radius: 10px; display: none; }
+        
+        .opt-btn { display: block; width: 100%; padding: 15px; margin-bottom: 10px; border: none; border-radius: 10px; font-size: 1.2rem; font-weight: bold; color: white; cursor: pointer; position: relative; top: 0; transition: 0.1s; box-shadow: 0 5px 0 rgba(0,0,0,0.2); }
+        .btn-p1 { background: linear-gradient(to right, #cb2d3e, #ef473a); box-shadow: 0 5px 0 #922b21; }
+        .btn-p2 { background: linear-gradient(to right, #36D1DC, #5B86E5); box-shadow: 0 5px 0 #2874a6; }
+        .btn-p1:active, .btn-p2:active { top: 5px; box-shadow: none; }
+        .opt-btn:disabled { background: #95a5a6; cursor: not-allowed; box-shadow: none; top: 5px; }
+
+        /* POSISI PERAHU: DI ATAS */
+        #race-track { 
+            position: absolute; 
+            top: 0; 
+            left: 0; width: 100%; 
+            height: 45vh; 
+            overflow: hidden; z-index: 10; 
+        }
+        
+        .boat { position: absolute; width: 18vw; transition: left 1s cubic-bezier(0.5, 0, 0.5, 1); filter: drop-shadow(5px 10px 10px rgba(0,0,0,0.4)); z-index: 20; animation: bobbing 2s infinite ease-in-out; }
+        #boat-p1 { bottom: 15vh; left: 0; animation-delay: 0s; }
+        #boat-p2 { bottom: 5vh; left: 0; animation-delay: 1s; }
+        
+        .finish-line { position: absolute; right: 5vw; top: 0; bottom: 0; width: 10px; background: repeating-linear-gradient(45deg, #fff, #fff 20px, #c0392b 20px, #c0392b 40px); z-index: 15; box-shadow: -5px 0 10px rgba(0,0,0,0.5); }
+
+        /* --- PROFIL & MODALS --- */
+        #screen-tentang, #screen-hasil { background: linear-gradient(135deg, #1a1a1a, #2c3e50); }
+        .profile-container { width: 85%; max-height: 90vh; overflow-y: auto; background: white; border-radius: 25px; padding: 40px; text-align: left; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+        .profile-header { display: flex; align-items: center; border-bottom: 3px solid var(--gold); padding-bottom: 30px; margin-bottom: 30px; }
+        .avatar-img { width: 130px; height: 130px; border-radius: 50%; object-fit: cover; border: 6px solid var(--gold); margin-right: 30px; box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+        .badge { background: linear-gradient(135deg, #2980b9, #3498db); color: white; padding: 8px 15px; border-radius: 50px; font-size: 0.85rem; font-weight: 600; }
+        .profile-grid { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 40px; }
+        .section-title { font-size: 1.3rem; color: var(--red-jambi); font-weight: 800; border-left: 5px solid var(--gold); padding-left: 15px; margin-bottom: 15px; text-transform: uppercase; }
+        .profile-text { font-size: 0.95rem; line-height: 1.6; color: #444; margin-bottom: 20px; text-align: justify; }
+        
+        /* LIST REFERENSI */
+        .ref-list { list-style: none; padding: 0; margin: 0; }
+        .ref-list li { margin-bottom: 8px; font-size: 0.9rem; color: #555; padding-left: 20px; position: relative; }
+        .ref-list li::before { content: '📚'; position: absolute; left: 0; top: 0; font-size: 0.8rem; }
+
+        a.social-card { display: flex; align-items: center; background: #f8f9fa; padding: 15px 20px; border-radius: 15px; margin-bottom: 15px; transition: 0.3s; border: 1px solid #eee; text-decoration: none; color: inherit; cursor: pointer; }
+        a.social-card:hover { transform: translateX(10px); background: #fff; box-shadow: 0 5px 15px rgba(0,0,0,0.1); border-color: var(--gold); }
+        .social-icon { width: 40px; height: 40px; margin-right: 15px; display: flex; align-items: center; justify-content: center; }
+        .social-icon svg { width: 100%; height: 100%; fill: #555; transition: fill 0.3s; }
+        a.social-card:hover .social-icon svg { fill: var(--red-jambi); }
+        .social-info h4 { margin:0; font-size: 0.8rem; color: #999; text-transform: uppercase; }
+        .social-info span { font-weight: bold; font-size: 1.1rem; color: #333; }
+        .filosofi-btn { background: var(--dark-gold); color: white; padding: 10px 20px; border-radius: 10px; text-decoration: none; display: inline-block; font-weight: bold; margin-bottom: 20px; cursor: pointer; }
+        .filosofi-btn:hover { background: var(--gold); color: black; }
+
+        /* --- VISUAL EFFECTS --- */
+        #splash-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #000, #2c3e50); z-index: 5000; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: fadeOutSplash 1s ease-in-out 3.5s forwards; pointer-events: none; }
+        .splash-logo { font-size: 4rem; font-weight: 900; color: var(--gold); letter-spacing: 5px; animation: scaleUp 2s ease-out; text-shadow: 0 0 20px rgba(255,215,0,0.5); }
+        .splash-sub { font-size: 1.5rem; color: white; margin-top: 10px; opacity: 0; animation: fadeIn 1s ease-in-out 1s forwards; }
+        .splash-loader { margin-top: 30px; width: 50px; height: 50px; border: 5px solid #333; border-top: 5px solid var(--gold); border-radius: 50%; animation: spin 1s linear infinite; }
+        #loading-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 4000; display: none; flex-direction: column; align-items: center; justify-content: center; color: white; text-align: center; padding: 50px; }
+        .did-you-know { color: var(--gold); font-size: 2rem; font-weight: bold; margin-bottom: 20px; text-transform: uppercase; }
+        .trivia-text { font-size: 1.5rem; line-height: 1.6; max-width: 800px; }
+        
+        #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+        .combo-toast { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); font-size: 3rem; font-weight: 900; color: var(--gold); text-shadow: 0 0 20px rgba(255, 215, 0, 0.8); opacity: 0; z-index: 5000; pointer-events: none; }
+        .animate-combo { animation: popupFade 1.5s ease-out forwards; }
+        
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 3000; display: none; flex-direction: column; align-items: center; justify-content: center; }
+        .pembahasan-box { background: white; width: 60%; padding: 40px; border-radius: 20px; text-align: center; box-shadow: 0 0 50px var(--gold); animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; }
+        .status-text { font-size: 3rem; font-weight: 900; margin: 0; }
+        .next-btn { background: var(--blue-water); color: white; border: none; padding: 15px 40px; font-size: 1.5rem; border-radius: 50px; cursor: pointer; }
+        .close-modal { position: absolute; top: 15px; right: 20px; font-size: 2rem; cursor: pointer; color: #777; }
+        .modal-scroll { max-height: 60vh; overflow-y: auto; text-align: left; padding: 10px; }
+
+        @keyframes fadeOutSplash { 0%{opacity:1;} 99%{opacity:0; z-index:5000;} 100%{opacity:0; z-index:-1;} }
+        @keyframes fadeInContent { 0%{opacity:0;} 100%{opacity:1;} }
+        @keyframes scaleUp { 0%{transform: scale(0.5); opacity:0;} 100%{transform: scale(1); opacity:1;} }
+        @keyframes fadeIn { 0%{opacity:0;} 100%{opacity:1;} }
+        @keyframes spin { 0%{transform: rotate(0deg);} 100%{transform: rotate(360deg);} }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-15px)} }
+        @keyframes bobbing { 0%,100%{transform:translateY(0)} 50%{transform:translateY(10px)} }
+        @keyframes popIn { from{transform:scale(0)} to{transform:scale(1)} }
+        @keyframes slideUp { from{transform:translate(-50%, 50px);opacity:0} to{transform:translate(-50%, 0);opacity:1} }
+        @keyframes waveMove { 0% { background-position-x: 0; } 100% { background-position-x: 1000px; } }
+        @keyframes popupFade { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -100%) scale(1); } }
+    </style>
+</head>
+<body>
+
+    <canvas id="confetti-canvas"></canvas>
+    <div id="combo-toast" class="combo-toast">COMBO X3!</div>
+
+    <div id="splash-screen">
+        <div class="splash-logo">LUMBO PERAU</div>
+        <div class="splash-sub">Edukasi Budaya & Agama Islam</div>
+        <div class="splash-loader"></div>
+    </div>
+
+    <div id="loading-screen">
+        <div class="did-you-know">TAHUKAH KAMU?</div>
+        <div id="trivia-content" class="trivia-text">Memuat fakta budaya...</div>
+        <div class="splash-loader" style="margin-top:50px"></div>
+    </div>
+
+    <audio id="bgm" loop><source src="LUMBO BIDAR/bgm.mp3"></audio>
+    <audio id="sfx-correct"><source src="LUMBO BIDAR/correct.mp3"></audio>
+    <audio id="sfx-wrong"><source src="LUMBO BIDAR/wrong.mp3"></audio>
+    <audio id="sfx-win"><source src="LUMBO BIDAR/win.mp3"></audio>
+
+    <div id="game-container">
+        <div class="highscore-badge"><span>🏆 REKOR: </span> <span id="high-score-display">0</span></div>
+
+        <div class="top-nav">
+            <img src="LUMBO BIDAR/audio.png" class="nav-btn" onclick="toggleAudio()" alt="Audio">
+            <img src="LUMBO BIDAR/zoom.png" class="nav-btn" onclick="toggleFullscreen()" alt="Fullscreen">
+            <img src="LUMBO BIDAR/home.png" class="nav-btn" onclick="goHome()" alt="Home">
+        </div>
+
+        <div id="screen-awal" class="screen active">
+            <img src="LUMBO BIDAR/judul.png" class="game-logo" alt="Lumbo Perau">
+
+            <div class="menu-buttons">
+                <img src="LUMBO BIDAR/tentang.png" class="main-btn" onclick="showScreen('screen-tentang')" alt="Tentang">
+                <img src="LUMBO BIDAR/mulai.png" class="main-btn" onclick="showScreen('screen-kelas')" alt="Mulai">
+            </div>
+        </div>
+
+        <div id="screen-kelas" class="screen">
+            <img src="LUMBO BIDAR/pilih_kelas.png" class="title-kelas" alt="Pilih Kelas">
+            <div class="kelas-grid">
+                <img src="LUMBO BIDAR/k1.png" class="kelas-btn" onclick="prepareGame(1)">
+                <img src="LUMBO BIDAR/k2.png" class="kelas-btn" onclick="prepareGame(2)">
+                <img src="LUMBO BIDAR/k3.png" class="kelas-btn" onclick="prepareGame(3)">
+                <img src="LUMBO BIDAR/k4.png" class="kelas-btn" onclick="prepareGame(4)">
+                <img src="LUMBO BIDAR/k5.png" class="kelas-btn" onclick="prepareGame(5)">
+                <img src="LUMBO BIDAR/k6.png" class="kelas-btn" onclick="prepareGame(6)">
+            </div>
+        </div>
+
+        <div id="screen-tentang" class="screen">
+            <div class="profile-container">
+                <div class="profile-header">
+                    <img src="LUMBO BIDAR/dirman.png" class="avatar-img" alt="Foto Profil">
+                    <div>
+                        <h1 style="margin:0; font-size:2.8rem; color:#2c3e50;">Kemas Sudirman</h1>
+                        <p style="margin:5px 0 0 0; color:#777; font-size:1.2rem;">Guru PAI & Budi Pekerti SD Negeri 51 Setiris</p>
+                        <div style="margin-top:10px; display:flex; gap:10px;">
+                            <span class="badge">🏆 Duta Teknologi Kemendikdasmen</span>
+                            <span class="badge">🚀 Guru Pejuang Digital</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="profile-grid">
+                    <div class="left-col">
+                        <div class="section-title">Deskripsi Game</div>
+                        <p class="profile-text">"LUMBO PERAU" adalah inovasi media pembelajaran interaktif berbasis gamifikasi yang mengintegrasikan kearifan lokal Jambi (Pacu Perahu) dengan materi Pendidikan Agama Islam. Game ini dirancang untuk meningkatkan motivasi dan pemahaman siswa melalui pendekatan yang menyenangkan dan kontekstual.</p>
+                        
+                        <div class="section-title">Capaian Pembelajaran (CP)</div>
+                        <p class="profile-text">
+                            Peserta didik mampu memahami ayat Al-Qur’an dan Hadis, meyakini Rukun Iman dan Rukun Islam, serta membiasakan akhlak terpuji (Akhlakul Karimah) melalui keteladanan kisah Nabi dan Rasul. Pembelajaran ini diintegrasikan dengan nilai kearifan lokal untuk memperkuat karakter Profil Pelajar Pancasila yang beriman dan bertakwa.
+                        </p>
+                        
+                        <div onclick="openFilosofi()" class="filosofi-btn">📖 Baca Filosofi Perau</div>
+
+                        <div class="section-title">Referensi</div>
+                        <ul class="ref-list">
+                            <li>Keputusan Kepala BSKAP Kemendikbudristek No. 032/H/KR/2024 tentang CP pada PAUD, Dikdas, dan Dikmen.</li>
+                            <li>Buku Pendidikan Agama Islam dan Budi Pekerti SD/MI Kurikulum Merdeka.</li>
+                            <li>Kajian Budaya & Kearifan Lokal Jambi (Tradisi Pacu Perahu).</li>
+                        </ul>
+                    </div>
+                    <div class="right-col">
+                        <div class="section-title">Jejak Digital</div>
+                        <a href="https://www.cikgudirman.com" target="_blank" class="social-card">
+                            <div class="social-icon"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg></div>
+                            <div class="social-info"><h4>Webblog</h4><span>www.cikgudirman.com</span></div>
+                        </a>
+                        <a href="https://www.facebook.com/cikgu.dirman" target="_blank" class="social-card">
+                            <div class="social-icon"><svg viewBox="0 0 24 24"><path d="M12 2.04C6.5 2.04 2 6.53 2 12.06C2 17.06 5.66 21.21 10.44 21.96V14.96H7.9V12.06H10.44V9.85C10.44 7.34 11.93 5.96 14.15 5.96C15.21 5.96 16.12 6.04 16.39 6.08V8.7H14.86C13.65 8.7 13.41 9.28 13.41 10.12V12.06H16.32L15.86 14.96H13.41V21.96C18.19 21.21 21.85 17.06 21.85 12.06C21.85 6.53 17.35 2.04 12 2.04Z"/></svg></div>
+                            <div class="social-info"><h4>Facebook</h4><span>cikgu.dirman</span></div>
+                        </a>
+                        <a href="https://www.tiktok.com/@cikgu.dirman" target="_blank" class="social-card">
+                            <div class="social-icon"><svg viewBox="0 0 24 24"><path d="M12.5 2H11v13.5c0 1.38-1.12 2.5-2.5 2.5S6 16.88 6 15.5 7.12 13 8.5 13H9V9.5C5.97 9.5 3.5 11.97 3.5 15c0 3.03 2.47 5.5 5.5 5.5 3.03 0 5.5-2.47 5.5-5.5V6c1.55 0 2.94.55 4.04 1.46L20 6.03C18.42 4.61 16.49 3.65 14.33 3.19V2h-1.83z"/></svg></div>
+                            <div class="social-info"><h4>TikTok</h4><span>@cikgu.dirman</span></div>
+                        </a>
+                        <a href="https://www.instagram.com/cikgu_dirman" target="_blank" class="social-card">
+                            <div class="social-icon"><svg viewBox="0 0 24 24"><path d="M7.8,2H16.2C19.4,2 22,4.6 22,7.8V16.2A5.8,5.8 0 0,1 16.2,22H7.8C4.6,22 2,19.4 2,16.2V7.8A5.8,5.8 0 0,1 7.8,2M7.6,4A3.6,3.6 0 0,0 4,7.6V16.4C4,18.39 5.61,20 7.6,20H16.4A3.6,3.6 0 0,0 20,16.4V7.6C20,5.61 18.39,4 16.4,4H7.6M17.25,5.5A1.25,1.25 0 0,1 18.5,6.75A1.25,1.25 0 0,1 17.25,8A1.25,1.25 0 0,1 16,6.75A1.25,1.25 0 0,1 17.25,5.5M12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9Z"/></svg></div>
+                            <div class="social-info"><h4>Instagram</h4><span>@cikgu_dirman</span></div>
+                        </a>
+                    </div>
+                </div>
+                <button onclick="goHome()" style="margin-top:40px; padding:15px 40px; background:#e74c3c; color:white; border:none; border-radius:50px; cursor:pointer; font-weight:bold; font-size:1.1rem; box-shadow: 0 5px 15px rgba(0,0,0,0.2);">← KEMBALI</button>
+            </div>
+        </div>
+
+        <div id="screen-game" class="screen">
+            <div id="timer-container"><div id="timer-bar"></div></div>
+            
+            <div id="race-track">
+                <div class="finish-line"></div>
+                <img src="LUMBO BIDAR/p1.png" id="boat-p1" class="boat">
+                <img src="LUMBO BIDAR/p2.png" id="boat-p2" class="boat">
+            </div>
+
+            <div id="question-area">
+                <div id="q-counter">SOAL 1 / 10</div>
+                <div id="q-text">Pertanyaan...</div>
+                <div class="game-split">
+                    <div class="player-zone p1-zone">
+                        <div class="zone-label" style="color:var(--red-jambi)">Player 1 <span id="p1-streak-ind" class="streak-indicator">🔥 x2</span></div>
+                        <div id="p1-opts"></div>
+                    </div>
+                    <div class="player-zone p2-zone">
+                        <div class="zone-label" style="color:var(--blue-water)">Player 2 <span id="p2-streak-ind" class="streak-indicator">🔥 x2</span></div>
+                        <div id="p2-opts"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-hasil" class="screen">
+            <div class="pembahasan-box" style="width: 50%;">
+                <h1 style="color:var(--gold); text-shadow:2px 2px 0 #000;">GAME SELESAI</h1>
+                <div class="stars" id="final-stars">★★★</div>
+                <div id="winner-announce" style="font-size:2rem; font-weight:bold; margin-bottom:20px;"></div>
+                <div style="background:#eee; padding:10px; border-radius:10px; margin-bottom:20px;">
+                    Skor P1: <span id="score-p1-final"></span>0 <br> Skor P2: <span id="score-p2-final"></span>0
+                </div>
+                <button class="next-btn" onclick="goHome()">MAIN LAGI</button>
+            </div>
+        </div>
+
+        <div id="modal-pembahasan" class="modal-overlay">
+            <div class="pembahasan-box">
+                <div id="fb-status" class="status-text">JAWABAN</div>
+                <div id="fb-correct" class="correct-ans"></div>
+                <p id="fb-explain" class="explanation-text"></p>
+                <button class="next-btn" onclick="nextQuestion()">LANJUT</button>
+            </div>
+        </div>
+
+        <div id="modal-filosofi" class="modal-overlay">
+            <div class="pembahasan-box">
+                <span class="close-modal" onclick="closeFilosofi()">&times;</span>
+                <h2 style="color:var(--gold); margin-top:0;">FILOSOFI LUMBO PERAU</h2>
+                <div class="modal-scroll">
+                    <p style="font-size:1.1rem; line-height:1.6;">
+                        <strong>Lumbo Perau</strong> (Lomba Perahu) bukan sekadar lomba adu kecepatan. Dalam sejarah Kesultanan Jambi, perahu ini awalnya digunakan sebagai kendaraan patroli cepat untuk menjaga keamanan Sungai Batanghari. <br><br>
+                        Bentuknya yang panjang dan ramping melambangkan <strong>persatuan dan gotong royong</strong>. Sebuah perahu perau bisa memuat hingga 50 pendayung yang harus mendayung dalam satu irama. Jika satu orang saja tidak selaras, perahu akan melambat atau bahkan terbalik. <br><br>
+                        Dalam konteks pendidikan Islam, ini mengajarkan kita tentang pentingnya <strong>Ukhuwah (Persaudaraan)</strong> dan <strong>Nizam (Ketertiban/Disiplin)</strong> dalam mencapai tujuan bersama.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* CONFIG BANK SOAL 120 BUTIR */
+        const BANK_SOAL = {
+            /* --- KELAS 1 --- */
+            1: [
+                { q: "Rukun Islam yang pertama adalah?", a: "Syahadat", ops: ["Sholat", "Zakat", "Syahadat"], explain: "Syahadat adalah persaksian bahwa tiada Tuhan selain Allah dan Nabi Muhammad utusan Allah." },
+                { q: "Tuhan kita adalah?", a: "Allah SWT", ops: ["Malaikat", "Nabi", "Allah SWT"], explain: "Allah SWT adalah Tuhan semesta alam yang wajib kita sembah." },
+                { q: "Nabi terakhir umat Islam adalah?", a: "Nabi Muhammad", ops: ["Nabi Isa", "Nabi Adam", "Nabi Muhammad"], explain: "Nabi Muhammad SAW adalah nabi penutup zaman." },
+                { q: "Kitab suci umat Islam adalah?", a: "Al-Qur'an", ops: ["Injil", "Taurat", "Al-Qur'an"], explain: "Al-Qur'an diturunkan kepada Nabi Muhammad SAW." },
+                { q: "Sholat sehari semalam ada berapa waktu?", a: "5 Waktu", ops: ["3 Waktu", "5 Waktu", "7 Waktu"], explain: "Subuh, Dzuhur, Ashar, Maghrib, dan Isya." },
+                { q: "Sholat Subuh dikerjakan berapa rakaat?", a: "2 Rakaat", ops: ["2 Rakaat", "3 Rakaat", "4 Rakaat"], explain: "Sholat Subuh berjumlah 2 rakaat." },
+                { q: "Sholat Maghrib dikerjakan berapa rakaat?", a: "3 Rakaat", ops: ["2 Rakaat", "3 Rakaat", "4 Rakaat"], explain: "Sholat Maghrib berjumlah 3 rakaat." },
+                { q: "Sebelum sholat kita wajib melakukan?", a: "Wudhu", ops: ["Makan", "Tidur", "Wudhu"], explain: "Wudhu adalah cara bersuci untuk menghilangkan hadas kecil." },
+                { q: "Surat Al-Fatihah artinya?", a: "Pembukaan", ops: ["Penutup", "Pertolongan", "Pembukaan"], explain: "Al-Fatihah adalah surat pertama dalam Al-Qur'an." },
+                { q: "An-Nas artinya?", a: "Manusia", ops: ["Gajah", "Semut", "Manusia"], explain: "Surat An-Nas berisi perlindungan dari kejahatan bisikan setan." },
+                { q: "Al-Falaq artinya?", a: "Waktu Subuh", ops: ["Waktu Malam", "Waktu Subuh", "Matahari"], explain: "Al-Falaq mengajarkan kita berlindung kepada Allah." },
+                { q: "Al-Ikhlas menjelaskan tentang?", a: "Keesaan Allah", ops: ["Jual Beli", "Perang", "Keesaan Allah"], explain: "Qul Huwallahu Ahad: Katakanlah Dialah Allah Yang Maha Esa." },
+                { q: "Huruf Hijaiyah pertama adalah?", a: "Alif", ops: ["Ba", "Ta", "Alif"], explain: "Huruf Alif adalah huruf pertama dalam abjad Arab." },
+                { q: "Malaikat diciptakan dari?", a: "Cahaya", ops: ["Api", "Tanah", "Cahaya"], explain: "Malaikat adalah makhluk gaib yang diciptakan dari Nur (Cahaya)." },
+                { q: "Manusia pertama adalah Nabi?", a: "Adam AS", ops: ["Nuh AS", "Ibrahim AS", "Adam AS"], explain: "Nabi Adam AS adalah bapak seluruh manusia." },
+                { q: "Berbicara kotor termasuk perilaku?", a: "Tercela", ops: ["Terpuji", "Baik", "Tercela"], explain: "Kita harus menjaga lisan dengan berkata yang baik." },
+                { q: "Jika bertemu guru kita harus?", a: "Mengucap Salam", ops: ["Lari", "Diam Saja", "Mengucap Salam"], explain: "Mengucap salam adalah tanda penghormatan dan doa." },
+                { q: "Bersih itu pangkal?", a: "Sehat", ops: ["Kaya", "Pandai", "Sehat"], explain: "Kebersihan adalah sebagian dari iman." },
+                { q: "Jika berbuat salah kita harus?", a: "Minta Maaf", ops: ["Marah", "Menangis", "Minta Maaf"], explain: "Meminta maaf adalah perbuatan mulia." },
+                { q: "Rukun Iman ada berapa?", a: "6", ops: ["5", "6", "7"], explain: "Iman kepada Allah, Malaikat, Kitab, Rasul, Hari Kiamat, Qada & Qadar." }
+            ],
+
+            /* --- KELAS 2 --- */
+            2: [
+                { q: "Asmaul Husna artinya?", a: "Nama Allah yang Indah", ops: ["Nama Nabi", "Nama Malaikat", "Nama Allah yang Indah"], explain: "Asmaul Husna berjumlah 99." },
+                { q: "Ar-Rahman artinya?", a: "Maha Pengasih", ops: ["Maha Penyayang", "Maha Raja", "Maha Pengasih"], explain: "Allah mengasihi semua makhluk-Nya di dunia." },
+                { q: "Ar-Rahim artinya?", a: "Maha Penyayang", ops: ["Maha Pencipta", "Maha Penyayang", "Maha Melihat"], explain: "Kasih sayang Allah di akhirat bagi orang beriman." },
+                { q: "Malaikat yang menyampaikan wahyu adalah?", a: "Jibril", ops: ["Mikail", "Israfil", "Jibril"], explain: "Jibril bertugas menyampaikan wahyu kepada para Nabi." },
+                { q: "Nabi yang memiliki mukjizat kapal besar?", a: "Nuh AS", ops: ["Musa AS", "Nuh AS", "Ibrahim AS"], explain: "Nabi Nuh membuat bahtera untuk selamat dari banjir besar." },
+                { q: "Gerakan sholat setelah rukuk adalah?", a: "I'tidal", ops: ["Sujud", "I'tidal", "Duduk"], explain: "I'tidal adalah bangkit dari rukuk." },
+                { q: "Bacaan 'Subhana Rabbiyal 'Adzimi' dibaca saat?", a: "Rukuk", ops: ["Sujud", "I'tidal", "Rukuk"], explain: "Doa ini dibaca 3 kali saat rukuk." },
+                { q: "Nabi Muhammad lahir di kota?", a: "Mekkah", ops: ["Madinah", "Mesir", "Mekkah"], explain: "Nabi Muhammad lahir di Mekkah pada Tahun Gajah." },
+                { q: "Ibunda Nabi Muhammad bernama?", a: "Aminah", ops: ["Khadijah", "Aisyah", "Aminah"], explain: "Siti Aminah binti Wahb." },
+                { q: "Ayah Nabi Muhammad bernama?", a: "Abdullah", ops: ["Abu Thalib", "Abdullah", "Abdul Muthalib"], explain: "Abdullah wafat saat Nabi masih dalam kandungan." },
+                { q: "Sikap jujur disayang oleh?", a: "Allah", ops: ["Setan", "Musuh", "Allah"], explain: "Kejujuran membawa pada kebaikan." },
+                { q: "Hidup bersih menjauhkan kita dari?", a: "Penyakit", ops: ["Teman", "Penyakit", "Pahala"], explain: "Kebersihan lingkungan penting untuk kesehatan." },
+                { q: "Air yang bisa dipakai wudhu adalah air?", a: "Suci Menyucikan", ops: ["Kopi", "Teh", "Suci Menyucikan"], explain: "Seperti air hujan, air sumur, air laut, dan air sungai." },
+                { q: "Membatalkan wudhu salah satunya adalah?", a: "Buang Angin", ops: ["Makan", "Minum", "Buang Angin"], explain: "Buang angin (kentut) membatalkan wudhu." },
+                { q: "Adzan adalah tanda masuknya waktu?", a: "Sholat", ops: ["Makan", "Tidur", "Sholat"], explain: "Adzan dikumandangkan muadzin." },
+                { q: "Surat Al-Kautsar artinya?", a: "Nikmat yang Banyak", ops: ["Gajah", "Waktu", "Nikmat yang Banyak"], explain: "Al-Kautsar adalah surat terpendek dalam Al-Qur'an." },
+                { q: "Al-Quddus artinya Allah Maha?", a: "Suci", ops: ["Besar", "Suci", "Kuat"], explain: "Allah Maha Suci dari segala kekurangan." },
+                { q: "Jika berjanji harus?", a: "Ditepati", ops: ["Dilupakan", "Diingkari", "Ditepati"], explain: "Ingkar janji adalah ciri orang munafik." },
+                { q: "Sholat Isya berapa rakaat?", a: "4 Rakaat", ops: ["2 Rakaat", "3 Rakaat", "4 Rakaat"], explain: "Isya dikerjakan pada malam hari." },
+                { q: "Nabi Ibrahim adalah ayah dari Nabi?", a: "Ismail", ops: ["Adam", "Nuh", "Ismail"], explain: "Nabi Ibrahim dan Ismail membangun Ka'bah." }
+            ],
+
+            /* --- KELAS 3 --- */
+            3: [
+                { q: "Sifat Wajib Allah 'Wujud' artinya?", a: "Ada", ops: ["Kekal", "Ada", "Terdahulu"], explain: "Allah itu pasti ada, buktinya adalah alam semesta ini." },
+                { q: "Qidam artinya?", a: "Terdahulu", ops: ["Kekal", "Baru", "Terdahulu"], explain: "Allah sudah ada sebelum segala sesuatu diciptakan." },
+                { q: "Mukjizat Nabi Musa adalah?", a: "Membelah Lautan", ops: ["Membelah Bulan", "Membelah Lautan", "Tidak Hangus Dibakar"], explain: "Tongkat Nabi Musa bisa membelah Laut Merah." },
+                { q: "Tawadhu artinya?", a: "Rendah Hati", ops: ["Sombong", "Rendah Hati", "Kikir"], explain: "Tidak menyombongkan diri di hadapan orang lain." },
+                { q: "Sholat berjamaah pahalanya berapa derajat?", a: "27 Derajat", ops: ["1 Derajat", "10 Derajat", "27 Derajat"], explain: "Lebih utama daripada sholat sendirian (munfarid)." },
+                { q: "Makmum yang terlambat disebut?", a: "Masbuk", ops: ["Mufariq", "Masbuk", "Munfarid"], explain: "Masbuk harus menyempurnakan rakaat yang tertinggal." },
+                { q: "Ayat Kursi terdapat dalam surat?", a: "Al-Baqarah", ops: ["Al-Imran", "Al-Baqarah", "An-Nisa"], explain: "Tepatnya ayat 255 surat Al-Baqarah." },
+                { q: "Malaikat Rakib bertugas mencatat?", a: "Amal Baik", ops: ["Amal Buruk", "Wahyu", "Amal Baik"], explain: "Rakib mencatat kebaikan, Atid mencatat keburukan." },
+                { q: "Puasa Ramadhan hukumnya?", a: "Wajib", ops: ["Sunnah", "Haram", "Wajib"], explain: "Wajib bagi setiap muslim yang baligh dan berakal." },
+                { q: "Ikhlas artinya?", a: "Hanya karena Allah", ops: ["Ingin dipuji", "Terpaksa", "Hanya karena Allah"], explain: "Melakukan sesuatu tanpa mengharap imbalan manusia." },
+                { q: "Surat An-Nasr diturunkan di kota?", a: "Madinah", ops: ["Mekkah", "Mesir", "Madinah"], explain: "Termasuk golongan surat Madaniyah." },
+                { q: "Arti An-Nasr adalah?", a: "Pertolongan", ops: ["Pembukaan", "Pertolongan", "Kejayaan"], explain: "Menceritakan pertolongan Allah dan kemenangan Islam." },
+                { q: "Allah Maha Esa, disebut juga sifat?", a: "Wahdaniyah", ops: ["Qudrat", "Iradat", "Wahdaniyah"], explain: "Tidak ada Tuhan selain Allah." },
+                { q: "Zakat yang dikeluarkan saat Idul Fitri adalah?", a: "Zakat Fitrah", ops: ["Zakat Mal", "Sedekah", "Zakat Fitrah"], explain: "Berupa makanan pokok (beras) sebanyak 2,5 kg." },
+                { q: "Sikap mandiri dicontohkan oleh Nabi?", a: "Muhammad SAW", ops: ["Adam AS", "Muhammad SAW", "Sulaiman AS"], explain: "Nabi Muhammad mandiri sejak kecil (yatim piatu)." },
+                { q: "Orang yang boros adalah saudara?", a: "Setan", ops: ["Malaikat", "Nabi", "Setan"], explain: "Islam melarang perilaku tabdzir (boros)." },
+                { q: "Kita beribadah menghadap ke?", a: "Kiblat", ops: ["Timur", "Barat", "Kiblat"], explain: "Kiblat umat Islam adalah Ka'bah di Mekkah." },
+                { q: "Doa kebaikan dunia dan akhirat disebut doa?", a: "Sapu Jagat", ops: ["Qunut", "Iftitah", "Sapu Jagat"], explain: "Rabbana atina fiddunya hasanah..." },
+                { q: "Hari kiamat disebut juga Yaumul?", a: "Akhir", ops: ["Awal", "Akhir", "Milad"], explain: "Hari berakhirnya seluruh kehidupan dunia." },
+                { q: "Terhadap teman yang berbeda agama kita harus?", a: "Toleransi", ops: ["Memusuhi", "Menjauhi", "Toleransi"], explain: "Saling menghargai (Tasamuh)." }
+            ],
+
+            /* --- KELAS 4 --- */
+            4: [
+                { q: "Malaikat Israfil bertugas?", a: "Meniup Sangkakala", ops: ["Mencabut Nyawa", "Meniup Sangkakala", "Menjaga Surga", "Membagi Rezeki"], explain: "Sangkakala ditiup pada hari kiamat." },
+                { q: "Iman kepada Kitab Allah adalah rukun iman ke?", a: "3", ops: ["2", "3", "4", "5"], explain: "1.Allah, 2.Malaikat, 3.Kitab, 4.Rasul, 5.Kiamat, 6.Qada Qadar." },
+                { q: "Kitab Taurat diturunkan kepada Nabi?", a: "Musa AS", ops: ["Daud AS", "Isa AS", "Musa AS", "Ibrahim AS"], explain: "Untuk kaum Bani Israil." },
+                { q: "Kitab Zabur diturunkan kepada Nabi?", a: "Daud AS", ops: ["Musa AS", "Sulaiman AS", "Daud AS", "Muhammad SAW"], explain: "Berisi puji-pujian kepada Allah." },
+                { q: "Sifat 'Siddiq' bagi Rasul artinya?", a: "Jujur/Benar", ops: ["Cerdas", "Menyampaikan", "Jujur/Benar", "Dusta"], explain: "Rasul mustahil bersifat Kidzib (Dusta)." },
+                { q: "Sifat 'Amanah' artinya?", a: "Dapat Dipercaya", ops: ["Cerdas", "Bohong", "Dapat Dipercaya", "Khianat"], explain: "Rasul selalu menjaga titipan dan kepercayaan." },
+                { q: "Sifat 'Fathonah' artinya?", a: "Cerdas", ops: ["Jujur", "Cerdas", "Menyampaikan", "Bodoh"], explain: "Rasul memiliki kecerdasan tinggi untuk memimpin umat." },
+                { q: "Wali Songo menyebarkan Islam di pulau?", a: "Jawa", ops: ["Sumatera", "Kalimantan", "Jawa", "Sulawesi"], explain: "Dengan pendekatan budaya dan damai." },
+                { q: "Sunan Kalijaga berdakwah menggunakan sarana?", a: "Wayang Kulit", ops: ["Gamelan", "Wayang Kulit", "Reog", "Debus"], explain: "Mengadopsi budaya lokal untuk mengenalkan Islam." },
+                { q: "Surat Al-Fil menceritakan tentang?", a: "Pasukan Gajah", ops: ["Semut", "Lebah", "Pasukan Gajah", "Pasukan Kuda"], explain: "Pasukan Abrahah yang ingin menghancurkan Ka'bah." },
+                { q: "Burung yang menghancurkan pasukan gajah adalah?", a: "Ababil", ops: ["Merpati", "Garuda", "Ababil", "Elang"], explain: "Membawa batu panas dari neraka (Sijjil)." },
+                { q: "Najis berat (Mughallazah) contohnya air liur?", a: "Anjing & Babi", ops: ["Kucing", "Ayam", "Anjing & Babi", "Darah"], explain: "Disucikan dengan air 7x, salah satunya dicampur tanah." },
+                { q: "Tayamum dilakukan menggunakan?", a: "Debu Suci", ops: ["Air", "Batu", "Debu Suci", "Daun"], explain: "Pengganti wudhu jika tidak ada air atau sakit." },
+                { q: "Sholat Jumat dilaksanakan pada waktu?", a: "Dzuhur", ops: ["Ashar", "Subuh", "Dzuhur", "Maghrib"], explain: "Pengganti sholat Dzuhur di hari Jumat bagi laki-laki." },
+                { q: "Hijrah Nabi Muhammad dari Mekkah ke?", a: "Madinah", ops: ["Mesir", "Yaman", "Madinah", "Palestina"], explain: "Peristiwa hijrah menjadi awal kalender Hijriyah." },
+                { q: "Gua tempat Nabi bersembunyi saat hijrah?", a: "Gua Tsur", ops: ["Gua Hira", "Gua Tsur", "Gua Kahfi", "Gua Nur"], explain: "Bersama Abu Bakar Ash-Shiddiq." },
+                { q: "Kaum yang menolong Nabi di Madinah disebut?", a: "Anshar", ops: ["Muhajirin", "Anshar", "Quraisy", "Musyrikin"], explain: "Kaum pendatang dari Mekkah disebut Muhajirin." },
+                { q: "Idul Adha dilaksanakan setiap tanggal?", a: "10 Dzulhijjah", ops: ["1 Syawal", "10 Dzulhijjah", "1 Muharram", "12 Rabiul Awal"], explain: "Hari raya kurban." },
+                { q: "Hewan yang boleh dikurbankan adalah?", a: "Sapi/Kambing", ops: ["Ayam", "Kuda", "Sapi/Kambing", "Kucing"], explain: "Binatang ternak (Bahimatul An'am)." },
+                { q: "Mari Belajar Al-Qur'an Surat?", a: "At-Tin", ops: ["Al-Maun", "At-Tin", "Al-Falaq", "Al-Ikhlas"], explain: "Demi buah Tin dan buah Zaitun." }
+            ],
+
+            /* --- KELAS 5 --- */
+            5: [
+                { q: "Surat Al-Maun menjelaskan tentang?", a: "Pendusta Agama", ops: ["Orang Beriman", "Pendusta Agama", "Hari Kiamat", "Orang Munafik"], explain: "Ciri pendusta agama: menghardik anak yatim." },
+                { q: "Kitab Injil diturunkan kepada Nabi?", a: "Isa AS", ops: ["Musa AS", "Muhammad SAW", "Isa AS", "Daud AS"], explain: "Membenarkan kitab sebelumnya (Taurat)." },
+                { q: "Nabi yang bisa berbicara saat bayi adalah?", a: "Isa AS", ops: ["Musa AS", "Ibrahim AS", "Isa AS", "Yusuf AS"], explain: "Membela ibunya, Maryam, dari fitnah." },
+                { q: "Rasul Ulul Azmi berjumlah?", a: "5", ops: ["4", "5", "25", "10"], explain: "Nuh, Ibrahim, Musa, Isa, Muhammad (NIMIM)." },
+                { q: "Puasa dalam bahasa Arab disebut?", a: "Shaum", ops: ["Sholat", "Zakat", "Shaum", "Haji"], explain: "Artinya menahan diri dari hawa nafsu." },
+                { q: "Malam kemuliaan di bulan Ramadhan disebut?", a: "Lailatul Qadar", ops: ["Nuzulul Quran", "Lailatul Qadar", "Isra Miraj", "Maulid Nabi"], explain: "Malam yang lebih baik dari 1000 bulan." },
+                { q: "Kisah Nabi Yusuf terkenal dengan?", a: "Ketampanannya", ops: ["Kekayaannya", "Kekuatannya", "Ketampanannya", "Kesombongannya"], explain: "Serta kemampuannya menafsirkan mimpi." },
+                { q: "Raja yang bermimpi 7 sapi kurus memakan 7 sapi gemuk?", a: "Raja Mesir", ops: ["Raja Namrud", "Raja Firaun", "Raja Mesir", "Raja Abrahah"], explain: "Ditafsirkan oleh Nabi Yusuf sebagai masa paceklik." },
+                { q: "Asmaul Husna Al-Mumit artinya?", a: "Maha Mematikan", ops: ["Maha Menghidupkan", "Maha Mematikan", "Maha Kekal", "Maha Melihat"], explain: "Allah berkuasa mencabut nyawa makhluk." },
+                { q: "Al-Hayyu artinya?", a: "Maha Hidup", ops: ["Maha Mati", "Maha Hidup", "Maha Esa", "Maha Kuasa"], explain: "Allah hidup kekal selamanya." },
+                { q: "Sikap sederhana artinya?", a: "Tidak Berlebihan", ops: ["Pelit", "Kikir", "Tidak Berlebihan", "Mewah"], explain: "Hidup wajar sesuai kebutuhan." },
+                { q: "Ikhlas beramal ciri orang?", a: "Mukhlis", ops: ["Munafik", "Musyrik", "Mukhlis", "Fasik"], explain: "Melakukan sesuatu semata karena Allah." },
+                { q: "Sholat Tarawih dilaksanakan pada bulan?", a: "Ramadhan", ops: ["Syawal", "Dzulhijjah", "Ramadhan", "Rajab"], explain: "Setelah sholat Isya." },
+                { q: "Tadarus artinya?", a: "Membaca Al-Quran", ops: ["Membaca Koran", "Tidur", "Membaca Al-Quran", "Bermain"], explain: "Mempelajari dan membaca Al-Quran bersama-sama." },
+                { q: "Kisah Nabi Ilyas berdakwah kepada kaum?", a: "Bani Israil", ops: ["Ad", "Tsamud", "Bani Israil", "Quraisy"], explain: "Yang menyembah berhala Ba'al." },
+                { q: "Raja yang zalim pada masa Nabi Ibrahim?", a: "Namrud", ops: ["Firaun", "Abrahah", "Namrud", "Jalut"], explain: "Yang membakar Nabi Ibrahim." },
+                { q: "Sifat 'Kizib' bagi Rasul adalah sifat?", a: "Mustahil", ops: ["Wajib", "Jaiz", "Mustahil", "Sunnah"], explain: "Artinya bohong/dusta." },
+                { q: "Hari kiamat kecil disebut?", a: "Kiamat Sugra", ops: ["Kiamat Kubra", "Kiamat Sugra", "Barzah", "Mahsyar"], explain: "Contoh: kematian, bencana alam." },
+                { q: "Hari kiamat besar disebut?", a: "Kiamat Kubra", ops: ["Kiamat Sugra", "Kiamat Kubra", "Mahsyar", "Ba'ats"], explain: "Hancurnya seluruh alam semesta." },
+                { q: "Kalimat Toyyibah 'Innalillahi...' diucapkan saat?", a: "Tertimpa Musibah", ops: ["Senang", "Kaget", "Tertimpa Musibah", "Mendapat Hadiah"], explain: "Disebut kalimat Istirja/Tarji." }
+            ],
+
+            /* --- KELAS 6 --- */
+            6: [
+                { q: "Surat Al-Kafirun berisi tentang?", a: "Toleransi", ops: ["Perang", "Toleransi", "Jual Beli", "Ibadah"], explain: "Bagimu agamamu, bagiku agamaku (Lakum dinukum waliyadin)." },
+                { q: "Arti Al-Kafirun adalah?", a: "Orang-orang Kafir", ops: ["Orang Munafik", "Orang Muslim", "Orang-orang Kafir", "Orang Musyrik"], explain: "Surat Makkiyah ayat 1-6." },
+                { q: "Hari dibangkitkannya manusia dari kubur?", a: "Yaumul Ba'ats", ops: ["Yaumul Hisab", "Yaumul Ba'ats", "Yaumul Mizan", "Yaumul Jaza"], explain: "Ba'ats artinya kebangkitan." },
+                { q: "Hari ditimbangnya amal manusia disebut?", a: "Yaumul Mizan", ops: ["Yaumul Hisab", "Yaumul Mizan", "Yaumul Ba'ats", "Yaumul Mahsyar"], explain: "Mizan artinya timbangan." },
+                { q: "Qada dan Qadar sering disebut dengan?", a: "Takdir", ops: ["Nasib", "Takdir", "Karma", "Hoki"], explain: "Ketetapan Allah SWT." },
+                { q: "Takdir yang tidak bisa diubah disebut?", a: "Takdir Mubram", ops: ["Takdir Muallaq", "Takdir Mubram", "Takdir Nasib", "Takdir Buruk"], explain: "Contoh: Kematian, Jenis Kelamin, Kelahiran." },
+                { q: "Takdir yang bisa diubah dengan ikhtiar disebut?", a: "Takdir Muallaq", ops: ["Takdir Mubram", "Takdir Muallaq", "Takdir Pasti", "Takdir Jelek"], explain: "Contoh: Kepandaian, Kesehatan, Kekayaan." },
+                { q: "Zakat Mal disebut juga zakat?", a: "Harta", ops: ["Jiwa", "Harta", "Fitrah", "Pertanian"], explain: "Wajib dikeluarkan jika sudah mencapai nisab dan haul." },
+                { q: "Orang yang berhak menerima zakat disebut?", a: "Mustahik", ops: ["Muzakki", "Amil", "Mustahik", "Aghniya"], explain: "Ada 8 golongan (Asnaf)." },
+                { q: "Orang yang mengeluarkan zakat disebut?", a: "Muzakki", ops: ["Mustahik", "Amil", "Muzakki", "Muallaf"], explain: "Muzakki wajib niat saat berzakat." },
+                { q: "Nabi Yunus pernah ditelan oleh?", a: "Ikan Paus", ops: ["Buaya", "Ular Besar", "Ikan Paus", "Singa"], explain: "Bertahan hidup di dalam perut ikan (Nun)." },
+                { q: "Nabi Zakaria adalah paman dari?", a: "Maryam", ops: ["Aisyah", "Khadijah", "Maryam", "Fatimah"], explain: "Yang mengasuh Maryam di Baitul Maqdis." },
+                { q: "Kisah Ashabul Kahfi adalah kisah?", a: "Pemuda Tidur di Gua", ops: ["Pemuda Perang", "Pemuda Tidur di Gua", "Pemuda Kaya", "Pemuda Tersesat"], explain: "Tidur selama 309 tahun demi menyelamatkan iman." },
+                { q: "Surat Al-Maidah ayat 3 menjelaskan Islam telah?", a: "Sempurna", ops: ["Kurang", "Sempurna", "Baru Mulai", "Belum Selesai"], explain: "Ayat terakhir yang turun saat Haji Wada." },
+                { q: "Sikap simpati artinya?", a: "Merasakan perasaan orang", ops: ["Masa Bodoh", "Merasakan perasaan orang", "Mengejek", "Membenci"], explain: "Ikut merasakan kesedihan atau kebahagiaan orang lain." },
+                { q: "Hukum bacaan 'Nun mati bertemu Ya' adalah?", a: "Idgham Bigunnah", ops: ["Idzhar", "Iqlab", "Idgham Bigunnah", "Ikhfa"], explain: "Dibaca mendengung." },
+                { q: "Masjid yang pertama dibangun Nabi adalah?", a: "Masjid Quba", ops: ["Masjid Nabawi", "Masjid Quba", "Masjidil Haram", "Masjid Aqsa"], explain: "Dibangun saat perjalanan hijrah sebelum sampai Madinah." },
+                { q: "Khalifah pertama setelah Nabi wafat adalah?", a: "Abu Bakar", ops: ["Umar", "Ali", "Abu Bakar", "Utsman"], explain: "Abu Bakar Ash-Shiddiq." },
+                { q: "Malaikat penjaga neraka adalah?", a: "Malik", ops: ["Ridwan", "Malik", "Munkar", "Nakir"], explain: "Malaikat Ridwan menjaga surga." },
+                { q: "Ibadah haji dilaksanakan di kota?", a: "Mekkah", ops: ["Madinah", "Jeddah", "Mekkah", "Palestina"], explain: "Rukun Islam kelima bagi yang mampu." }
+            ]
+        };
+
+        /* TEXT TRIVIA */
+        const TRIVIA_FACTS = [ "Gentala Arasy adalah menara jam setinggi 80 meter yang menjadi ikon kota Jambi di seberang sungai Batanghari.", "Sungai Batanghari adalah sungai terpanjang di Pulau Sumatera, membentang sepanjang 800 km.", "Candi Muaro Jambi adalah kompleks candi Hindu-Buddha terluas di Asia Tenggara.", "Lumbo Perau (Lomba Perahu) adalah tradisi masyarakat Jambi sebagai wujud syukur dan pesta rakyat.", "Kain Batik Jambi memiliki motif khas seperti Durian Pecah, Kapal Sanggat, dan Angso Duo." ];
+        
+        let state = { 
+            qIndex: 0, p1Score: 0, p2Score: 0, 
+            p1Streak: 0, p2Streak: 0, 
+            p1Answered: false, p2Answered: false, 
+            currentList: [], audioOn: true, timer: null, timeLeft: 20 
+        };
+
+        /* INIT & AUDIO */
+        window.onload = function() { let savedScore = localStorage.getItem('lumbo_highscore') || 0; document.getElementById('high-score-display').innerText = savedScore; resizeConfetti(); };
+        function getEl(id) { return document.getElementById(id); }
+        
+        /* LOGIC DISPLAY SCREEN */
+        function showScreen(id) { 
+            document.querySelectorAll('.screen').forEach(s => { 
+                s.style.opacity = '0'; 
+                setTimeout(() => { s.classList.remove('active'); s.style.display = 'none'; }, 500); 
+            }); 
+            let target = getEl(id); 
+            setTimeout(() => { 
+                if(id === 'screen-game') {
+                    target.style.display = 'block';
+                } else {
+                    target.style.display = 'flex';
+                }
+                setTimeout(() => { target.classList.add('active'); target.style.opacity = '1'; }, 50); 
+            }, 500); 
+        }
+
+        function goHome() { showScreen('screen-awal'); playAudio('bgm'); ctxC.clearRect(0,0,canvasConfetti.width, canvasConfetti.height); particles = []; }
+        function toggleFullscreen() { !document.fullscreenElement ? document.documentElement.requestFullscreen() : document.exitFullscreen(); }
+        function toggleAudio() { state.audioOn = !state.audioOn; let bgm = getEl('bgm'); state.audioOn ? bgm.play() : bgm.pause(); }
+        function playAudio(id) { if(state.audioOn) { let aud = getEl(id); aud.currentTime = 0; aud.play().catch(e => {}); } }
+
+        /* GAME LOGIC */
+        function prepareGame(kelas) { 
+            let loading = getEl('loading-screen'); 
+            let fact = TRIVIA_FACTS[Math.floor(Math.random() * TRIVIA_FACTS.length)]; 
+            getEl('trivia-content').innerText = fact; 
+            loading.style.display = 'flex'; 
+            setTimeout(() => { loading.style.display = 'none'; startGame(kelas); }, 3000); 
+        }
+
+        function startGame(kelas) { 
+            state.currentList = (BANK_SOAL[kelas] || BANK_SOAL[1]).sort(() => 0.5 - Math.random()).slice(0, 10); 
+            state.qIndex = 0; state.p1Score = 0; state.p2Score = 0; 
+            state.p1Streak = 0; state.p2Streak = 0; 
+            updateBoats(); 
+            showScreen('screen-game'); 
+            loadQuestion(); 
+        }
+
+        function loadQuestion() { 
+            if(state.qIndex >= 10 || state.qIndex >= state.currentList.length) { finishGame(); return; } 
+            state.p1Answered = false; state.p2Answered = false; state.timeLeft = 20; 
+            let data = state.currentList[state.qIndex]; 
+            getEl('q-counter').innerText = `SOAL ${state.qIndex + 1} / 10`; 
+            getEl('q-text').innerText = data.q; 
+            
+            renderOpts('p1-opts', data.ops, data.a, 1); 
+            renderOpts('p2-opts', data.ops, data.a, 2); 
+            
+            updateStreakDisplay(); 
+            clearInterval(state.timer); 
+            getEl('timer-bar').style.width = "100%"; 
+            state.timer = setInterval(() => { 
+                state.timeLeft--; 
+                getEl('timer-bar').style.width = (state.timeLeft / 20 * 100) + "%"; 
+                if(state.timeLeft <= 0) { clearInterval(state.timer); showExplanation(true); } 
+            }, 1000); 
+        }
+
+        function renderOpts(elmId, ops, correct, pNum) { 
+            let container = getEl(elmId); container.innerHTML = ''; 
+            [...ops].sort(() => 0.5 - Math.random()).forEach(opt => { 
+                let btn = document.createElement('button'); 
+                btn.className = `opt-btn btn-p${pNum}`; 
+                btn.innerText = opt; 
+                btn.onclick = () => handleAnswer(pNum, opt, correct, btn); 
+                container.appendChild(btn); 
+            }); 
+        }
+
+        function handleAnswer(pNum, ans, correct, btn) { 
+            let parent = getEl(pNum === 1 ? 'p1-opts' : 'p2-opts'); 
+            for(let b of parent.children) b.disabled = true; 
+            let isCorrect = (ans === correct); 
+            
+            if(pNum === 1) { 
+                state.p1Answered = true; 
+                if(isCorrect) { 
+                    state.p1Streak++; 
+                    let bonus = (state.p1Streak >= 3) ? 2 : 1; 
+                    state.p1Score += bonus; 
+                    if(state.p1Streak === 3) showToast("P1 COMBO 🔥", "p1"); 
+                } else { state.p1Streak = 0; } 
+            } else { 
+                state.p2Answered = true; 
+                if(isCorrect) { 
+                    state.p2Streak++; 
+                    let bonus = (state.p2Streak >= 3) ? 2 : 1; 
+                    state.p2Score += bonus; 
+                    if(state.p2Streak === 3) showToast("P2 COMBO 🔥", "p2"); 
+                } else { state.p2Streak = 0; } 
+            } 
+            
+            isCorrect ? playAudio('sfx-correct') : playAudio('sfx-wrong'); 
+            updateBoats(); 
+            if(state.p1Answered && state.p2Answered) { clearInterval(state.timer); setTimeout(() => showExplanation(false), 500); } 
+        }
+
+        function updateStreakDisplay() { 
+            let s1 = getEl('p1-streak-ind'); let s2 = getEl('p2-streak-ind'); 
+            s1.style.display = state.p1Streak >= 2 ? 'inline-block' : 'none'; s1.innerText = `🔥 x${state.p1Streak}`; 
+            s2.style.display = state.p2Streak >= 2 ? 'inline-block' : 'none'; s2.innerText = `🔥 x${state.p2Streak}`; 
+        }
+
+        function showToast(msg) { 
+            let toast = getEl('combo-toast'); toast.innerText = msg; 
+            toast.classList.remove('animate-combo'); void toast.offsetWidth; toast.classList.add('animate-combo'); 
+        }
+
+        function showExplanation(isTimeout) { 
+            let data = state.currentList[state.qIndex]; getEl('modal-pembahasan').style.display = 'flex'; 
+            let title = getEl('fb-status'); 
+            if(isTimeout) { title.innerText = "WAKTU HABIS!"; title.style.color = "#e67e22"; } else { title.innerText = "PEMBAHASAN"; title.style.color = "#2980b9"; } 
+            getEl('fb-correct').innerHTML = `Jawaban Benar: <b>${data.a}</b>`; getEl('fb-explain').innerText = data.explain; 
+        }
+
+        function nextQuestion() { getEl('modal-pembahasan').style.display = 'none'; state.qIndex++; loadQuestion(); }
+        
+        function updateBoats() { 
+            let maxScore = 15; let step = 85 / maxScore; 
+            getEl('boat-p1').style.left = Math.min(85, state.p1Score * step) + "%"; 
+            getEl('boat-p2').style.left = Math.min(85, state.p2Score * step) + "%"; 
+        }
+
+        function finishGame() { 
+            showScreen('screen-hasil'); playAudio('sfx-win'); 
+            let p1 = state.p1Score; let p2 = state.p2Score; 
+            let currentHigh = parseInt(localStorage.getItem('lumbo_highscore') || 0); 
+            if(Math.max(p1, p2) > currentHigh) { localStorage.setItem('lumbo_highscore', Math.max(p1, p2)); document.getElementById('high-score-display').innerText = Math.max(p1, p2); } 
+            getEl('score-p1-final').innerText = p1; getEl('score-p2-final').innerText = p2; 
+            let winner = (p1 > p2) ? "PEMENANG: PLAYER 1" : (p2 > p1) ? "PEMENANG: PLAYER 2" : "SERI!"; 
+            let winEl = getEl('winner-announce'); winEl.innerText = winner; winEl.style.color = (p1 > p2) ? "var(--red-jambi)" : (p2 > p1) ? "var(--blue-water)" : "orange"; 
+            let max = Math.max(p1, p2); let stars = max > 10 ? "★★★" : max > 5 ? "★★" : "★"; 
+            let starEl = getEl('final-stars'); starEl.innerText = stars; starEl.className = 'stars star-active'; 
+            createConfetti(); 
+        }
+
+        function openFilosofi() { getEl('modal-filosofi').style.display = 'flex'; }
+        function closeFilosofi() { getEl('modal-filosofi').style.display = 'none'; }
+        
+        /* CONFETTI FX */
+        const canvasConfetti = getEl('confetti-canvas'); const ctxC = canvasConfetti.getContext('2d'); let particles = [];
+        function resizeConfetti() { canvasConfetti.width = window.innerWidth; canvasConfetti.height = window.innerHeight; }
+        window.addEventListener('resize', resizeConfetti);
+        function createConfetti() { const colors = ['#FFD700', '#c0392b', '#ffffff', '#2980b9']; particles = []; for(let i=0; i<150; i++) { particles.push({ x: window.innerWidth / 2, y: window.innerHeight / 2, r: Math.random() * 6 + 2, dx: (Math.random() - 0.5) * 15, dy: (Math.random() - 0.5) * 15, color: colors[Math.floor(Math.random() * colors.length)], life: 150 }); } animateConfetti(); }
+        function animateConfetti() { if(particles.length === 0) return; ctxC.clearRect(0, 0, canvasConfetti.width, canvasConfetti.height); particles.forEach((p, index) => { p.x += p.dx; p.y += p.dy; p.dy += 0.2; p.life--; p.r = Math.max(0, p.r - 0.05); ctxC.beginPath(); ctxC.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctxC.fillStyle = p.color; ctxC.fill(); if(p.life <= 0) particles.splice(index, 1); }); requestAnimationFrame(animateConfetti); }
+        window.addEventListener('click', () => { if(state.audioOn && getEl('bgm').paused) getEl('bgm').play().catch(e=>{}); }, {once:true});
+    </script>
+</body>
+</html>
